@@ -1,4 +1,4 @@
-# Custom Framework-Agnostic RAG System with Cross-Encoder Re-Ranking
+# Retrieval Pipeline  with Cross-Encoder Re-Ranking
 
 ## Executive Summary
 

@@ -1,5 +1,4 @@
-# Retrieval Pipeline  with Cross-Encoder Re-Ranking
-
+# Retrieval and Evidence System 
 ## Executive Summary
 
 This repository implements a custom retrieval pipeline over Ghana's 2025 Budget Statement and election-result data. It combines sentence-aware corpus preparation, dense retrieval with ChromaDB, TF-IDF lexical retrieval, query expansion, and a PyTorch-backed cross-encoder reranker. FastAPI exposes a REST query endpoint, while Streamlit provides an interactive evidence-review interface.

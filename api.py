@@ -1,23 +1,23 @@
-import json
+from functools import lru_cache
 
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from modules.evidence import has_sufficient_evidence
-from modules.retrieval_engine import RetrievalEngine
+from modules.rag import RAGPipeline
 
 app = FastAPI(title="Custom RAG API")
 
-with open("processed_chunks.json", "r", encoding="utf-8") as handle:
-    chunks = json.load(handle)
 
-engine = RetrievalEngine()
-engine.index(chunks)
+@lru_cache(maxsize=1)
+def get_pipeline() -> RAGPipeline:
+    from modules.rag import create_rag_pipeline
+
+    return create_rag_pipeline()
 
 
 class QueryRequest(BaseModel):
-    query: str
-    k: int = 5
+    query: str = Field(min_length=1, max_length=2000)
+    k: int = Field(default=5, ge=1, le=20)
 
 
 @app.get("/health")
@@ -27,23 +27,15 @@ def health():
 
 @app.post("/query")
 def query_documents(payload: QueryRequest):
-    results = engine.retrieve(payload.query, k=payload.k, use_expansion=True)
-    supported = has_sufficient_evidence(payload.query, results)
-    return {
-        "query": payload.query,
-        "supported": supported,
-        "message": None if supported else (
-            "This question is outside the scope of this system, or the indexed files do not provide "
-            "enough evidence. Its focus is the Ghana budget and election data in the available files."
-        ),
-        "results": [
-            {
-                "source": item.source,
-                "text": item.text,
-                "vector_score": round(item.vector_score, 4),
-                "keyword_score": round(item.keyword_score, 4),
-                "combined_score": round(item.combined_score, 4),
-            }
-            for item in results
-        ],
-    }
+    response = get_pipeline().ask(payload.query.strip(), k=payload.k)
+    response["results"] = [
+        {
+            "source": document.source,
+            "text": document.text,
+            "vector_score": round(document.vector_score, 4),
+            "keyword_score": round(document.keyword_score, 4),
+            "combined_score": round(document.combined_score, 4),
+        }
+        for document in response["results"]
+    ]
+    return response

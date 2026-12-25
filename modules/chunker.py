@@ -189,12 +189,23 @@ def ensure_processed_chunks(
     chunk_size: int = 800,
     force: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Regenerate the chunk cache if it is missing or malformed."""
+    """Regenerate the chunk cache if it is missing, malformed, or older than its inputs."""
     output_file = Path(output_path)
     if output_file.exists() and not force:
         try:
+            output_mtime = output_file.stat().st_mtime_ns
+            source_files = (Path(csv_path), Path(budget_path))
+            inputs_are_current = all(
+                not source.exists() or source.stat().st_mtime_ns <= output_mtime
+                for source in source_files
+            )
             data = json.loads(output_file.read_text(encoding="utf-8"))
-            if isinstance(data, list) and data and all(isinstance(item, dict) and "text" in item for item in data):
+            if (
+                inputs_are_current
+                and isinstance(data, list)
+                and data
+                and all(isinstance(item, dict) and "text" in item for item in data)
+            ):
                 return data
         except (json.JSONDecodeError, OSError, TypeError):
             pass

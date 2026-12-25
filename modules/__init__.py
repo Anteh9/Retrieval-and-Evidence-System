@@ -1,23 +1,25 @@
-"""Core retrieval stack for the custom RAG system."""
+"""Core retrieval and RAG modules, imported on demand."""
 
-from modules.chunker import SentenceAwareChunker, build_processed_chunks, ensure_processed_chunks
-from modules.embedding import EmbeddingPipeline
-from modules.keyword_search import KeywordSearcher
-from modules.models import RetrievedDocument
-from modules.query_expansion import QueryExpander
-from modules.reranker import ReRanker
-from modules.retrieval_engine import RetrievalEngine
-from modules.vector_store import VectorStore
+from importlib import import_module
 
-__all__ = [
-    "SentenceAwareChunker",
-    "build_processed_chunks",
-    "ensure_processed_chunks",
-    "RetrievedDocument",
-    "EmbeddingPipeline",
-    "VectorStore",
-    "QueryExpander",
-    "KeywordSearcher",
-    "ReRanker",
-    "RetrievalEngine",
-]
+_EXPORTS = {
+    "SentenceAwareChunker": "chunker",
+    "build_processed_chunks": "chunker",
+    "ensure_processed_chunks": "chunker",
+    "EmbeddingPipeline": "embedding",
+    "KeywordSearcher": "keyword_search",
+    "RetrievedDocument": "models",
+    "QueryExpander": "query_expansion",
+    "ReRanker": "reranker",
+    "RetrievalEngine": "retrieval_engine",
+    "VectorStore": "vector_store",
+}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name):
+    module_name = _EXPORTS.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return getattr(import_module(f"{__name__}.{module_name}"), name)

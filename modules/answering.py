@@ -17,7 +17,7 @@ def extract_answer(query: str, docs: Iterable[RetrievedDocument]) -> str | None:
     if not asks_education_allocation:
         return None
 
-    for doc in docs:
+    for index, doc in enumerate(docs, start=1):
         text = doc.text
         if not all(term in text.lower() for term in ("appendix 4a", "2025", "social sector summary")):
             continue
@@ -30,7 +30,7 @@ def extract_answer(query: str, docs: Iterable[RetrievedDocument]) -> str | None:
             amounts = re.findall(r"[\d,]+", row.group(1))
             return (
                 f"The 2025 budget's Ministry of Education allocation totals "
-                f"GH₵{amounts[-1]} across all funding sources."
+                f"GH₵{amounts[-1]} across all funding sources. [{index}]"
             )
 
     return None

@@ -10,23 +10,34 @@ def load_rag_pipeline() -> RAGPipeline:
     return create_rag_pipeline()
 
 
+def submit_question() -> None:
+    """Queue a committed input so reruns don't repeat model generation."""
+    st.session_state["submitted_question"] = st.session_state["question_input"].strip()
+    st.session_state["rag_response"] = None
+
+
 def main():
     st.set_page_config(page_title="Custom RAG System", layout="wide")
     st.title("Ghana Budget & Election RAG")
     st.caption("Answers are generated from retrieved passages and include passage-number citations.")
 
     pipeline = load_rag_pipeline()
-    with st.form("question_form"):
-        query = st.text_input(
+    with st.container(border=True):
+        st.text_input(
             "Ask a question",
             placeholder="e.g. What was allocated to education in the 2025 budget?",
+            key="question_input",
+            on_change=submit_question,
         )
-        submitted = st.form_submit_button("Ask")
 
-    if submitted and query.strip():
-        with st.spinner("Retrieving evidence and preparing an answer..."):
-            response = pipeline.ask(query.strip(), k=5)
+    if "submitted_question" in st.session_state:
+        submitted_question = st.session_state.pop("submitted_question")
+        if submitted_question:
+            with st.spinner("Retrieving evidence and preparing an answer..."):
+                st.session_state["rag_response"] = pipeline.ask(submitted_question, k=5)
 
+    response = st.session_state.get("rag_response")
+    if response:
         if response["supported"]:
             if response["generation_error"]:
                 st.error(f"The language model is unavailable: {response['generation_error']}")
